@@ -15,6 +15,8 @@ WORKDIR /workspace
 COPY pyproject.toml uv.lock ./
 COPY apps/api/pyproject.toml apps/api/README.md ./apps/api/
 COPY apps/api/src ./apps/api/src
+COPY apps/api/alembic.ini ./apps/api/
+COPY apps/api/migrations ./apps/api/migrations
 
 RUN uv sync --frozen --no-dev --package studyhive-api
 

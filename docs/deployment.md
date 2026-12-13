@@ -6,16 +6,16 @@ StudyHang uses the same versioned source and container artifacts for self-hosted
 
 ## Deployables
 
-| Component | Required | State |
-| --- | --- | --- |
-| Web | yes | stateless Next.js |
-| API | yes | stateless FastAPI REST |
-| Worker | yes | scheduled tasks, outbox, notifications |
-| Realtime | yes for live features | stateless WebSocket gateway; Redis fan-out |
-| PostgreSQL | yes | canonical durable state |
-| Redis | yes | queue/cache/rate limit/fan-out; not canonical |
-| Object storage | required for uploads | local/MinIO/S3-compatible/cloud adapter |
-| Email/identity providers | profile-dependent | provider-neutral configuration |
+| Component                | Required              | State                                         |
+| ------------------------ | --------------------- | --------------------------------------------- |
+| Web                      | yes                   | stateless Next.js                             |
+| API                      | yes                   | stateless FastAPI REST                        |
+| Worker                   | yes                   | scheduled tasks, outbox, notifications        |
+| Realtime                 | yes for live features | stateless WebSocket gateway; Redis fan-out    |
+| PostgreSQL               | yes                   | canonical durable state                       |
+| Redis                    | yes                   | queue/cache/rate limit/fan-out; not canonical |
+| Object storage           | required for uploads  | local/MinIO/S3-compatible/cloud adapter       |
+| Email/identity providers | profile-dependent     | provider-neutral configuration                |
 
 ## Target profiles
 
@@ -63,3 +63,27 @@ Supported examples may include Vercel, Railway, Render, Fly.io, DigitalOcean, AW
 ## Infrastructure as code
 
 Cloud templates live under documented deployment directories only after maintainers can test and support them. Template inputs map to the same environment/configuration contract used by Compose. No template may hide mandatory external telemetry or a proprietary control-plane dependency.
+
+## Free hosted pilot
+
+Use a separate Neon project and the Render blueprint at the repository root.
+Set `STUDYHIVE_DATABASE_URL` in Render to the direct Neon connection URL,
+using the `postgresql+asyncpg://` scheme and `ssl=require` query parameter.
+Remove provider parameters unsupported by asyncpg, including
+`channel_binding`. Store the URL only in Render's environment settings.
+The pilot runs migrations at API startup on its single instance. Use a
+separate migration job before moving to multiple instances.
+
+Import the repository into Vercel with `apps/web` as the project root and
+enable access to workspace files outside that directory. Set
+`STUDYHIVE_API_ORIGIN` to the Render API's HTTPS origin with no trailing
+slash and set `NEXT_PUBLIC_STUDYHIVE_API_URL` to an empty string so browser
+requests use the same origin. Set `STUDYHIVE_WEB_ORIGIN` in Render to the
+stable Vercel production origin. The same-origin rewrite lets browsers use
+the existing session and CSRF cookies.
+
+Verify `/health/ready` directly on Render, then register, sign in, refresh,
+and sign out through Vercel with test accounts. Check that the secure cookie
+survives refresh and that authenticated responses are never cached. Test a
+backup restore and measure pilot concurrency before opening registration
+to students. The free API may sleep between requests.
