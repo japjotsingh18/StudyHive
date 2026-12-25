@@ -13,6 +13,13 @@ type DemoSession = {
   location: string;
 };
 
+type MatchPreferences = {
+  course: string;
+  topic: string;
+  format: "any" | "campus" | "online";
+  time: "any" | "afternoons" | "evenings" | "weekends";
+};
+
 const sampleSessions: DemoSession[] = [
   {
     id: "algorithms",
@@ -86,6 +93,49 @@ export default function DemoPage() {
   const [sortOrder, setSortOrder] = useState<"soonest" | "course" | "location">(
     "course",
   );
+  const [matchPreferences, setMatchPreferences] =
+    useState<MatchPreferences | null>(null);
+  const [matchDraft, setMatchDraft] = useState({ course: "", title: "" });
+
+  const matchingSessions = matchPreferences
+    ? sessions
+        .filter((session) => {
+          const online = session.location === "Online";
+          return (
+            (!matchPreferences.course ||
+              session.course.toLowerCase() ===
+                matchPreferences.course.toLowerCase()) &&
+            (matchPreferences.format === "any" ||
+              (matchPreferences.format === "online" && online) ||
+              (matchPreferences.format === "campus" && !online))
+          );
+        })
+        .map((session) => {
+          const topic = matchPreferences.topic.toLowerCase();
+          const searchable =
+            `${session.title} ${session.description}`.toLowerCase();
+          const topicWords = topic
+            .split(/\s+/)
+            .filter((word) => word.length > 2);
+          const topicScore = topicWords.filter((word) =>
+            searchable.includes(word),
+          ).length;
+          const schedule = session.schedule.toLowerCase();
+          const timeScore =
+            matchPreferences.time === "any" ||
+            (matchPreferences.time === "afternoons" &&
+              /1:|2:|3:|4:|5:/.test(schedule)) ||
+            (matchPreferences.time === "evenings" &&
+              /6:|7:|8:|9:/.test(schedule)) ||
+            (matchPreferences.time === "weekends" &&
+              /saturday|sunday/i.test(schedule))
+              ? 1
+              : 0;
+          return { session, score: topicScore + timeScore };
+        })
+        .sort((first, second) => second.score - first.score)
+        .map(({ session }) => session)
+    : [];
   const visibleSessions = sessions
     .filter((session) => {
       const matches = [
@@ -150,6 +200,20 @@ export default function DemoPage() {
     setView("all");
     setNotice(`Created ${title} in the demo.`);
     setCreating(false);
+    setMatchDraft({ course: "", title: "" });
+  }
+
+  function findStudyMatch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setMatchPreferences({
+      course: String(form.get("match-course") ?? ""),
+      topic: String(form.get("match-topic") ?? "").trim(),
+      format: String(
+        form.get("match-format") ?? "any",
+      ) as MatchPreferences["format"],
+      time: String(form.get("match-time") ?? "any") as MatchPreferences["time"],
+    });
   }
 
   return (
@@ -254,6 +318,13 @@ export default function DemoPage() {
                     type={type ?? "text"}
                     placeholder={placeholder}
                     maxLength={maxLength}
+                    defaultValue={
+                      name === "course"
+                        ? matchDraft.course
+                        : name === "title"
+                          ? matchDraft.title
+                          : undefined
+                    }
                     required
                     className="min-h-11 w-full rounded-xl border px-3 font-normal"
                   />
@@ -284,6 +355,167 @@ export default function DemoPage() {
           >
             {notice}
           </p>
+        )}
+        <section
+          aria-labelledby="match-title"
+          className="grid gap-6 overflow-hidden rounded-3xl border border-[#d9e2d7] bg-[#172d27] p-5 text-[#fbf7ed] shadow-sm sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center"
+        >
+          <div className="space-y-3">
+            <p className="text-xs font-bold tracking-[0.18em] text-[#c9dfa3] uppercase">
+              A better way to find your people
+            </p>
+            <h2
+              id="match-title"
+              className="text-2xl font-bold tracking-tight sm:text-3xl"
+            >
+              Find my study match
+            </h2>
+            <p className="max-w-xl leading-7 text-[#e1ebdd]">
+              Pick a course, what you want to work on, and your preferences.
+              We’ll surface a sample group that fits.
+            </p>
+          </div>
+          <form onSubmit={findStudyMatch} className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Course
+              <select
+                name="match-course"
+                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
+              >
+                <option value="">Any course</option>
+                <option>CSE 310</option>
+                <option>CSE 412</option>
+                <option>CSE 475</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Study format
+              <select
+                name="match-format"
+                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
+              >
+                <option value="any">Either</option>
+                <option value="campus">On campus</option>
+                <option value="online">Online</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              What are you working on?
+              <input
+                name="match-topic"
+                placeholder="e.g. graph traversal"
+                required
+                maxLength={80}
+                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27] placeholder:text-[#64746b]"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Best time
+              <select
+                name="match-time"
+                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
+              >
+                <option value="any">Any time</option>
+                <option value="afternoons">Afternoons</option>
+                <option value="evenings">Evenings</option>
+                <option value="weekends">Weekends</option>
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="min-h-12 rounded-xl bg-[#d7edaa] px-5 font-bold text-[#172d27] transition-colors hover:bg-[#c5df8e] sm:col-span-2"
+            >
+              Find my match
+            </button>
+          </form>
+        </section>
+        {matchPreferences && (
+          <section
+            aria-live="polite"
+            aria-labelledby="match-results-title"
+            className="space-y-4 rounded-2xl bg-[#e8efdf] p-5 sm:p-6"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-[#496358]">
+                  Your recommendations
+                </p>
+                <h3
+                  id="match-results-title"
+                  className="text-xl font-bold text-[#172d27]"
+                >
+                  {matchingSessions.length
+                    ? "A group to get you started"
+                    : "Start a group around your topic"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMatchPreferences(null)}
+                className="min-h-10 rounded-full border border-[#9eae9d] px-4 text-sm font-semibold text-[#172d27] hover:bg-white"
+              >
+                Change preferences
+              </button>
+            </div>
+            {matchingSessions.length ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                {matchingSessions.slice(0, 2).map((session) => {
+                  const isJoined = joined.includes(session.id);
+                  return (
+                    <article
+                      key={session.id}
+                      className="flex flex-col gap-3 rounded-xl border border-[#d9e2d7] bg-white p-4 text-[#172d27]"
+                    >
+                      <p className="text-xs font-bold text-[#286b58]">
+                        {session.course} ·{" "}
+                        {session.location === "Online" ? "Online" : "On campus"}
+                      </p>
+                      <h4 className="text-lg font-bold">{session.title}</h4>
+                      <p className="text-sm text-[#496358]">
+                        {session.schedule} · {session.location}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setJoined((current) =>
+                            current.includes(session.id)
+                              ? current
+                              : [...current, session.id],
+                          )
+                        }
+                        className="mt-auto min-h-11 rounded-xl bg-[#24513d] px-4 font-semibold text-white hover:bg-[#193b2c]"
+                      >
+                        {isJoined
+                          ? "Joined — see you there"
+                          : "Join this group"}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm leading-6 text-[#496358]">
+                No sample group matches every preference yet. Create one around
+                your course and topic to get the conversation started.
+              </p>
+            )}
+            {!matchingSessions.length && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMatchDraft({
+                    course: matchPreferences.course,
+                    title: matchPreferences.topic,
+                  });
+                  setCreating(true);
+                  setNotice("");
+                }}
+                className="min-h-11 rounded-xl bg-[#24513d] px-4 font-semibold text-white hover:bg-[#193b2c]"
+              >
+                Create a session for this topic
+              </button>
+            )}
+          </section>
         )}
         <div className="flex flex-col gap-4 rounded-2xl bg-[#f0f3ed] p-4 sm:p-5 xl:flex-row xl:items-end xl:justify-between">
           <label className="flex w-full min-w-0 flex-col gap-1.5 text-sm font-semibold xl:max-w-sm">
