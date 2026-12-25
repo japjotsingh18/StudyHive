@@ -59,6 +59,9 @@ function getStartTime(session: DemoSession) {
   if (!match) return Number.MAX_SAFE_INTEGER;
 
   const [, weekday, rawHour, rawMinute, period] = match;
+  if (!weekday || !rawHour || !rawMinute || !period) {
+    return Number.MAX_SAFE_INTEGER;
+  }
   const hour = (Number(rawHour) % 12) + (period === "PM" ? 12 : 0);
   const start = new Date();
   const daysUntil = (weekdayIndex[weekday] - start.getDay() + 7) % 7;
