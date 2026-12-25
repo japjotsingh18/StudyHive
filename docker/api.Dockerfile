@@ -29,4 +29,4 @@ USER studyhive
 
 EXPOSE 8000
 
-CMD ["uvicorn", "studyhive.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/bin/sh", "-ec", "if [ -n \"${PORT:-}\" ]; then alembic -c apps/api/alembic.ini upgrade head; fi; exec uvicorn studyhive.main:app --host 0.0.0.0 --port \"${PORT:-8000}\""]
