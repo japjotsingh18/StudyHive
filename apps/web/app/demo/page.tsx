@@ -9,6 +9,7 @@ type DemoSession = {
   title: string;
   description: string;
   schedule: string;
+  startsAt?: number;
   location: string;
 };
 
@@ -39,6 +40,34 @@ const sampleSessions: DemoSession[] = [
   },
 ];
 
+const weekdayIndex: Record<string, number> = {
+  Sunday: 0,
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+};
+
+function getStartTime(session: DemoSession) {
+  if (session.startsAt !== undefined) return session.startsAt;
+
+  const match = session.schedule.match(
+    /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday) · (\d{1,2}):(\d{2}) (AM|PM)$/,
+  );
+  if (!match) return Number.MAX_SAFE_INTEGER;
+
+  const [, weekday, rawHour, rawMinute, period] = match;
+  const hour = (Number(rawHour) % 12) + (period === "PM" ? 12 : 0);
+  const start = new Date();
+  const daysUntil = (weekdayIndex[weekday] - start.getDay() + 7) % 7;
+  start.setDate(start.getDate() + daysUntil);
+  start.setHours(hour, Number(rawMinute), 0, 0);
+  if (start.getTime() <= Date.now()) start.setDate(start.getDate() + 7);
+  return start.getTime();
+}
+
 export default function DemoPage() {
   const [sessions, setSessions] = useState(sampleSessions);
   const [creating, setCreating] = useState(false);
@@ -49,25 +78,42 @@ export default function DemoPage() {
   const [view, setView] = useState<"all" | "campus" | "online" | "joined">(
     "all",
   );
-  const visibleSessions = sessions.filter((session) => {
-    const matches = [
-      session.course,
-      session.title,
-      session.location,
-      session.description,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase());
-    const online = session.location === "Online";
-    return (
-      matches &&
-      (view === "all" ||
-        (view === "campus" && !online) ||
-        (view === "online" && online) ||
-        (view === "joined" && joined.includes(session.id)))
-    );
-  });
+  const [sortOrder, setSortOrder] = useState<"soonest" | "course" | "location">(
+    "course",
+  );
+  const visibleSessions = sessions
+    .filter((session) => {
+      const matches = [
+        session.course,
+        session.title,
+        session.location,
+        session.description,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase());
+      const online = session.location === "Online";
+      return (
+        matches &&
+        (view === "all" ||
+          (view === "campus" && !online) ||
+          (view === "online" && online) ||
+          (view === "joined" && joined.includes(session.id)))
+      );
+    })
+    .sort((first, second) => {
+      if (sortOrder === "course")
+        return first.course.localeCompare(second.course);
+      if (sortOrder === "location") {
+        const firstOnline = first.location === "Online";
+        const secondOnline = second.location === "Online";
+        return (
+          Number(firstOnline) - Number(secondOnline) ||
+          first.location.localeCompare(second.location)
+        );
+      }
+      return getStartTime(first) - getStartTime(second);
+    });
 
   function createSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,6 +135,7 @@ export default function DemoPage() {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(date),
+      startsAt: date.getTime(),
       location: location.toLowerCase() === "online" ? "Online" : location,
       description: read("description"),
     };
@@ -243,6 +290,20 @@ export default function DemoPage() {
               placeholder="Search by course, topic, or location"
               className="min-h-12 w-full rounded-xl border bg-white px-4 text-base font-normal text-[#172d27]"
             />
+          </label>
+          <label className="flex w-full min-w-0 flex-col gap-1.5 text-sm font-semibold xl:max-w-56">
+            Sort by
+            <select
+              value={sortOrder}
+              onChange={(event) =>
+                setSortOrder(event.target.value as typeof sortOrder)
+              }
+              className="min-h-12 w-full rounded-xl border bg-white px-4 text-base font-normal text-[#172d27]"
+            >
+              <option value="soonest">Soonest</option>
+              <option value="course">Course (A–Z)</option>
+              <option value="location">Campus then online</option>
+            </select>
           </label>
           <div
             className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
