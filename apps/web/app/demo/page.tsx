@@ -80,6 +80,30 @@ function getStartTime(session: DemoSession) {
   return start.getTime();
 }
 
+function matchesPreferredTime(
+  session: DemoSession,
+  preference: MatchPreferences["time"],
+) {
+  if (preference === "any") return true;
+  const startsAt =
+    session.startsAt !== undefined ? new Date(session.startsAt) : undefined;
+  const schedule = session.schedule.toLowerCase();
+  const day = startsAt?.getDay();
+  const hour = startsAt?.getHours();
+  if (preference === "weekends") {
+    return day !== undefined
+      ? day === 0 || day === 6
+      : /saturday|sunday/.test(schedule);
+  }
+  const afternoon =
+    hour !== undefined
+      ? hour >= 12 && hour < 18
+      : /1:|2:|3:|4:|5:/.test(schedule);
+  const evening =
+    hour !== undefined ? hour >= 18 : /6:|7:|8:|9:/.test(schedule);
+  return preference === "afternoons" ? afternoon : evening;
+}
+
 export default function DemoPage() {
   const [sessions, setSessions] = useState(sampleSessions);
   const [creating, setCreating] = useState(false);
@@ -107,7 +131,8 @@ export default function DemoPage() {
                 matchPreferences.course.toLowerCase()) &&
             (matchPreferences.format === "any" ||
               (matchPreferences.format === "online" && online) ||
-              (matchPreferences.format === "campus" && !online))
+              (matchPreferences.format === "campus" && !online)) &&
+            matchesPreferredTime(session, matchPreferences.time)
           );
         })
         .map((session) => {
@@ -120,18 +145,7 @@ export default function DemoPage() {
           const topicScore = topicWords.filter((word) =>
             searchable.includes(word),
           ).length;
-          const schedule = session.schedule.toLowerCase();
-          const timeScore =
-            matchPreferences.time === "any" ||
-            (matchPreferences.time === "afternoons" &&
-              /1:|2:|3:|4:|5:/.test(schedule)) ||
-            (matchPreferences.time === "evenings" &&
-              /6:|7:|8:|9:/.test(schedule)) ||
-            (matchPreferences.time === "weekends" &&
-              /saturday|sunday/i.test(schedule))
-              ? 1
-              : 0;
-          return { session, score: topicScore + timeScore };
+          return { session, score: topicScore };
         })
         .sort((first, second) => second.score - first.score)
         .map(({ session }) => session)
