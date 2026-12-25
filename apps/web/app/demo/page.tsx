@@ -63,10 +63,18 @@ export default function DemoPage() {
       className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8"
     >
       <header className="space-y-4 rounded-3xl bg-[#172d27] px-6 py-9 text-[#fbf7ed] sm:px-10">
-        <Link href="/" className="font-semibold underline">
-          ← StudyHive
-        </Link>
-        <p className="text-sm font-medium text-[#c3dcab]">Demo · Sample data</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold transition-colors hover:bg-white/10"
+          >
+            <span aria-hidden="true">←</span>
+            Home
+          </Link>
+          <p className="rounded-full bg-[#e1efb9] px-3 py-1.5 text-xs font-semibold text-[#172d27]">
+            Demo · Sample data
+          </p>
+        </div>
         <h1 className="text-4xl font-bold tracking-tight">
           Your study dashboard
         </h1>
