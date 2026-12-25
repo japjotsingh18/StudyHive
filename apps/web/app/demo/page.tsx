@@ -33,19 +33,44 @@ const sessions = [
 export default function DemoPage() {
   const [joined, setJoined] = useState<string[]>([]);
 
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<"all" | "campus" | "online" | "joined">(
+    "all",
+  );
+  const visibleSessions = sessions.filter((session) => {
+    const matches = [
+      session.course,
+      session.title,
+      session.location,
+      session.description,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+    const online = session.location === "Online";
+    return (
+      matches &&
+      (view === "all" ||
+        (view === "campus" && !online) ||
+        (view === "online" && online) ||
+        (view === "joined" && joined.includes(session.id)))
+    );
+  });
+
   return (
-    <main id="main-content" className="mx-auto max-w-6xl space-y-9 px-6 py-12">
-      <header className="space-y-3">
+    <main
+      id="main-content"
+      className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8"
+    >
+      <header className="space-y-4 rounded-3xl bg-[#172d27] px-6 py-9 text-[#fbf7ed] sm:px-10">
         <Link href="/" className="font-semibold underline">
-          StudyHive home
+          ← StudyHive
         </Link>
-        <p className="font-medium text-[var(--color-accent)]">
-          Demo · Sample data
-        </p>
+        <p className="text-sm font-medium text-[#c3dcab]">Demo · Sample data</p>
         <h1 className="text-4xl font-bold tracking-tight">
           Your study dashboard
         </h1>
-        <p className="text-[var(--color-text-secondary)]">
+        <p className="max-w-xl text-[#e1ebdd]">
           Browse sample ASU study sessions and try joining one. Your choices
           reset when you reload the page.
         </p>
@@ -60,16 +85,62 @@ export default function DemoPage() {
             joined
           </p>
         </div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <label className="flex w-full max-w-md flex-col gap-1 text-sm font-semibold">
+            Find a session
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by course, topic, or location"
+              className="min-h-11 rounded-xl border bg-white px-3 text-base font-normal text-[#172d27]"
+            />
+          </label>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filter sessions"
+          >
+            {(
+              [
+                ["all", "All sessions"],
+                ["campus", "On campus"],
+                ["online", "Online"],
+                ["joined", "My sessions"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => setView(id)}
+                className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors ${view === id ? "bg-[#172d27] text-white" : "bg-white text-[#172d27] hover:bg-[#e8efdf]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {visibleSessions.length === 0 && (
+          <p
+            className="rounded-2xl border bg-white p-6 text-[#496358]"
+            role="status"
+          >
+            {view === "joined" && !query
+              ? "Join a demo session to see it here."
+              : "No sessions match your search."}
+          </p>
+        )}
         <div className="grid gap-4 md:grid-cols-3">
-          {sessions.map(
+          {visibleSessions.map(
             ({ id, course, title, description, schedule, location }) => {
               const isJoined = joined.includes(id);
               return (
                 <article
                   key={id}
-                  className="flex flex-col gap-3 rounded-xl border p-5"
+                  className="flex flex-col gap-4 rounded-2xl border border-[#d9e2d7] bg-white p-6 text-[#172d27] shadow-sm transition-shadow hover:shadow-md"
                 >
-                  <p className="text-sm font-semibold text-[var(--color-accent)]">
+                  <p className="self-start rounded-full bg-[#e8efdf] px-3 py-1 text-xs font-bold text-[#254d3b]">
                     {course}
                   </p>
                   <h3 className="text-xl font-semibold">{title}</h3>
@@ -81,7 +152,7 @@ export default function DemoPage() {
                   </p>
                   <button
                     type="button"
-                    className="min-h-11 rounded-[var(--radius-control)] border px-4 font-semibold hover:border-[var(--color-action-primary)]"
+                    className={`min-h-11 rounded-xl border px-4 font-semibold transition-colors ${isJoined ? "bg-[#e8efdf] text-[#172d27] hover:bg-[#dbe8d0]" : "bg-[#24513d] text-white hover:bg-[#193b2c]"}`}
                     aria-label={`${isJoined ? "Leave" : "Join"} ${title} demo session`}
                     onClick={() =>
                       setJoined((current) =>
