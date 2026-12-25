@@ -127,7 +127,7 @@ export default function DemoPage() {
         </p>
       </header>
       <section aria-labelledby="sessions-title" className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d9e2d7] pb-4">
+        <div className="flex flex-col items-stretch gap-4 border-b border-[#d9e2d7] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
             <h2
               id="sessions-title"
@@ -149,7 +149,7 @@ export default function DemoPage() {
               setCreating(!creating);
               setNotice("");
             }}
-            className="min-h-11 shrink-0 rounded-full bg-[#24513d] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#193b2c]"
+            className="min-h-12 w-full shrink-0 rounded-full bg-[#24513d] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#193b2c] sm:w-auto"
           >
             {creating ? "Cancel" : "+ Create session"}
           </button>
@@ -219,7 +219,7 @@ export default function DemoPage() {
             </label>
             <button
               type="submit"
-              className="min-h-11 rounded-xl bg-[#24513d] px-5 font-semibold text-white hover:bg-[#193b2c]"
+              className="min-h-12 w-full rounded-xl bg-[#24513d] px-5 font-semibold text-white hover:bg-[#193b2c] sm:w-auto"
             >
               Create session
             </button>
@@ -245,7 +245,7 @@ export default function DemoPage() {
             />
           </label>
           <div
-            className="flex flex-wrap gap-2"
+            className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
             role="group"
             aria-label="Filter sessions"
           >
@@ -262,7 +262,7 @@ export default function DemoPage() {
                 type="button"
                 aria-pressed={view === id}
                 onClick={() => setView(id)}
-                className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors ${view === id ? "border-[#172d27] bg-[#172d27] text-white" : "bg-white text-[#172d27] hover:bg-[#e8efdf]"}`}
+                className={`min-h-12 w-full rounded-xl border px-3 text-sm font-semibold transition-colors sm:w-auto sm:rounded-full sm:px-4 ${view === id ? "border-[#172d27] bg-[#172d27] text-white" : "bg-white text-[#172d27] hover:bg-[#e8efdf]"}`}
               >
                 {label}
               </button>
