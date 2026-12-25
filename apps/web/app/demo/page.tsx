@@ -119,6 +119,7 @@ export default function DemoPage() {
   );
   const [matchPreferences, setMatchPreferences] =
     useState<MatchPreferences | null>(null);
+  const [matchOpen, setMatchOpen] = useState(false);
   const [matchDraft, setMatchDraft] = useState({ course: "", title: "" });
 
   const matchingSessions = matchPreferences
@@ -370,80 +371,101 @@ export default function DemoPage() {
             {notice}
           </p>
         )}
-        <section
-          aria-labelledby="match-title"
-          className="grid gap-6 overflow-hidden rounded-3xl border border-[#d9e2d7] bg-[#172d27] p-5 text-[#fbf7ed] shadow-sm sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center"
-        >
-          <div className="space-y-3">
-            <p className="text-xs font-bold tracking-[0.18em] text-[#c9dfa3] uppercase">
-              A better way to find your people
-            </p>
-            <h2
-              id="match-title"
-              className="text-2xl font-bold tracking-tight sm:text-3xl"
+        <section className="overflow-hidden rounded-3xl border border-[#d9e2d7] bg-white shadow-sm">
+          <button
+            type="button"
+            aria-expanded={matchOpen}
+            aria-controls="study-match-panel"
+            onClick={() => setMatchOpen((open) => !open)}
+            className="flex min-h-24 w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#f4f7f1] sm:px-7"
+          >
+            <span className="min-w-0">
+              <span className="mb-1 block text-xs font-bold tracking-[0.16em] text-[#286b58] uppercase">
+                Try this feature
+              </span>
+              <span className="block text-xl font-bold tracking-tight text-[#172d27] sm:text-2xl">
+                Find my study match
+              </span>
+              <span className="mt-1 block text-sm text-[#496358]">
+                Tell us what you’re studying and see a group that fits.
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e8efdf] text-xl font-medium text-[#24513d]"
             >
-              Find my study match
-            </h2>
-            <p className="max-w-xl leading-7 text-[#e1ebdd]">
-              Pick a course, what you want to work on, and your preferences.
-              We’ll surface a sample group that fits.
-            </p>
-          </div>
-          <form onSubmit={findStudyMatch} className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              Course
-              <select
-                name="match-course"
-                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
-              >
-                <option value="">Any course</option>
-                <option>CSE 310</option>
-                <option>CSE 412</option>
-                <option>CSE 475</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              Study format
-              <select
-                name="match-format"
-                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
-              >
-                <option value="any">Either</option>
-                <option value="campus">On campus</option>
-                <option value="online">Online</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              What are you working on?
-              <input
-                name="match-topic"
-                placeholder="e.g. graph traversal"
-                required
-                maxLength={80}
-                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27] placeholder:text-[#64746b]"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              Best time
-              <select
-                name="match-time"
-                className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
-              >
-                <option value="any">Any time</option>
-                <option value="afternoons">Afternoons</option>
-                <option value="evenings">Evenings</option>
-                <option value="weekends">Weekends</option>
-              </select>
-            </label>
-            <button
-              type="submit"
-              className="min-h-12 rounded-xl bg-[#d7edaa] px-5 font-bold text-[#172d27] transition-colors hover:bg-[#c5df8e] sm:col-span-2"
+              {matchOpen ? "−" : "+"}
+            </span>
+          </button>
+          {matchOpen && (
+            <div
+              id="study-match-panel"
+              className="space-y-5 bg-[#172d27] p-5 text-[#fbf7ed] sm:p-7"
             >
-              Find my match
-            </button>
-          </form>
+              <p className="max-w-2xl leading-7 text-[#e1ebdd]">
+                Choose a course, topic, and preferences. We’ll suggest a sample
+                study group that fits.
+              </p>
+              <form
+                onSubmit={findStudyMatch}
+                className="grid gap-3 sm:grid-cols-2"
+              >
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  Course
+                  <select
+                    name="match-course"
+                    className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
+                  >
+                    <option value="">Any course</option>
+                    <option>CSE 310</option>
+                    <option>CSE 412</option>
+                    <option>CSE 475</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  Study format
+                  <select
+                    name="match-format"
+                    className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
+                  >
+                    <option value="any">Either</option>
+                    <option value="campus">On campus</option>
+                    <option value="online">Online</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  What are you working on?
+                  <input
+                    name="match-topic"
+                    placeholder="e.g. graph traversal"
+                    required
+                    maxLength={80}
+                    className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27] placeholder:text-[#64746b]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  Best time
+                  <select
+                    name="match-time"
+                    className="min-h-12 rounded-xl border border-white/20 bg-white px-3 text-[#172d27]"
+                  >
+                    <option value="any">Any time</option>
+                    <option value="afternoons">Afternoons</option>
+                    <option value="evenings">Evenings</option>
+                    <option value="weekends">Weekends</option>
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  className="min-h-12 rounded-xl bg-[#d7edaa] px-5 font-bold text-[#172d27] transition-colors hover:bg-[#c5df8e] sm:col-span-2"
+                >
+                  Find my match
+                </button>
+              </form>
+            </div>
+          )}
         </section>
-        {matchPreferences && (
+        {matchOpen && matchPreferences && (
           <section
             aria-live="polite"
             aria-labelledby="match-results-title"
