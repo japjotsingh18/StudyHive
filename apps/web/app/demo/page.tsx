@@ -62,9 +62,11 @@ function getStartTime(session: DemoSession) {
   if (!weekday || !rawHour || !rawMinute || !period) {
     return Number.MAX_SAFE_INTEGER;
   }
+  const weekdayNumber = weekdayIndex[weekday];
+  if (weekdayNumber === undefined) return Number.MAX_SAFE_INTEGER;
   const hour = (Number(rawHour) % 12) + (period === "PM" ? 12 : 0);
   const start = new Date();
-  const daysUntil = (weekdayIndex[weekday] - start.getDay() + 7) % 7;
+  const daysUntil = (weekdayNumber - start.getDay() + 7) % 7;
   start.setDate(start.getDate() + daysUntil);
   start.setHours(hour, Number(rawMinute), 0, 0);
   if (start.getTime() <= Date.now()) start.setDate(start.getDate() + 7);
