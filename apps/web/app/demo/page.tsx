@@ -109,6 +109,8 @@ export default function DemoPage() {
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const [joined, setJoined] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [planOpenFor, setPlanOpenFor] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"all" | "campus" | "online" | "joined">(
@@ -168,7 +170,8 @@ export default function DemoPage() {
         (view === "all" ||
           (view === "campus" && !online) ||
           (view === "online" && online) ||
-          (view === "joined" && joined.includes(session.id)))
+          (view === "joined" &&
+            (joined.includes(session.id) || saved.includes(session.id))))
       );
     })
     .sort((first, second) => {
@@ -497,6 +500,7 @@ export default function DemoPage() {
               <div className="grid gap-3 md:grid-cols-2">
                 {matchingSessions.slice(0, 2).map((session) => {
                   const isJoined = joined.includes(session.id);
+                  const isSaved = saved.includes(session.id);
                   return (
                     <article
                       key={session.id}
@@ -510,6 +514,22 @@ export default function DemoPage() {
                       <p className="text-sm text-[#496358]">
                         {session.schedule} · {session.location}
                       </p>
+                      <button
+                        type="button"
+                        aria-pressed={isSaved}
+                        onClick={() =>
+                          setSaved((current) =>
+                            current.includes(session.id)
+                              ? current.filter((id) => id !== session.id)
+                              : [...current, session.id],
+                          )
+                        }
+                        className="min-h-10 rounded-xl border border-[#b8c8b5] px-4 text-sm font-semibold text-[#24513d] hover:bg-[#f4f7f1]"
+                      >
+                        {isSaved
+                          ? "Saved to My sessions ✓"
+                          : "Save to My sessions"}
+                      </button>
                       <button
                         type="button"
                         onClick={() =>
@@ -609,7 +629,7 @@ export default function DemoPage() {
             role="status"
           >
             {view === "joined" && !query
-              ? "Join a demo session to see it here."
+              ? "Save or join a demo session to see it here."
               : "No sessions match your search."}
           </p>
         )}
@@ -617,6 +637,8 @@ export default function DemoPage() {
           {visibleSessions.map(
             ({ id, course, title, description, schedule, location }) => {
               const isJoined = joined.includes(id);
+              const isSaved = saved.includes(id);
+              const planIsOpen = planOpenFor === id;
               return (
                 <article
                   key={id}
@@ -634,6 +656,79 @@ export default function DemoPage() {
                   <p className="text-sm leading-6 font-medium break-words">
                     {schedule} · {location}
                   </p>
+                  <button
+                    type="button"
+                    aria-pressed={isSaved}
+                    onClick={() =>
+                      setSaved((current) =>
+                        current.includes(id)
+                          ? current.filter((entry) => entry !== id)
+                          : [...current, id],
+                      )
+                    }
+                    className="min-h-11 rounded-xl border border-[#b8c8b5] px-4 font-semibold text-[#24513d] transition-colors hover:bg-[#f4f7f1]"
+                  >
+                    {isSaved ? "Saved to My sessions ✓" : "Save to My sessions"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={planIsOpen}
+                    onClick={() => setPlanOpenFor(planIsOpen ? null : id)}
+                    className="min-h-11 rounded-xl border border-[#b8c8b5] px-4 font-semibold text-[#24513d] transition-colors hover:bg-[#f4f7f1]"
+                  >
+                    {planIsOpen ? "Hide study plan" : "Build a study plan"}
+                  </button>
+                  {planIsOpen && (
+                    <section
+                      aria-label={`Study plan for ${title}`}
+                      className="space-y-3 rounded-xl bg-[#f0f3ed] p-4 text-sm text-[#172d27]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-bold">Your 40-minute plan</h4>
+                        <span className="text-xs font-medium text-[#496358]">
+                          Based on {title}
+                        </span>
+                      </div>
+                      <ol className="space-y-2">
+                        <li className="flex gap-2">
+                          <span className="font-bold text-[#286b58]">
+                            5 min
+                          </span>
+                          <span>
+                            Set a goal: what do you want to understand about{" "}
+                            {title.toLowerCase()}?
+                          </span>
+                        </li>
+                        <li className="flex gap-2">
+                          <span className="font-bold text-[#286b58]">
+                            15 min
+                          </span>
+                          <span>
+                            {description ||
+                              `Review the key ideas for ${title.toLowerCase()}.`}
+                          </span>
+                        </li>
+                        <li className="flex gap-2">
+                          <span className="font-bold text-[#286b58]">
+                            15 min
+                          </span>
+                          <span>
+                            Work through a practice problem together and explain
+                            each step aloud.
+                          </span>
+                        </li>
+                        <li className="flex gap-2">
+                          <span className="font-bold text-[#286b58]">
+                            5 min
+                          </span>
+                          <span>
+                            Write down one takeaway and the next question to
+                            tackle.
+                          </span>
+                        </li>
+                      </ol>
+                    </section>
+                  )}
                   <button
                     type="button"
                     className={`min-h-11 rounded-xl border px-4 font-semibold transition-colors ${isJoined ? "bg-[#e8efdf] text-[#172d27] hover:bg-[#dbe8d0]" : "bg-[#24513d] text-white hover:bg-[#193b2c]"}`}
